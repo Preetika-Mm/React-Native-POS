@@ -17,7 +17,7 @@ export default function PhotoPicker({ uri, name, edit, onPress }: Props) {
             <Text style={s.letter}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
           )}
           <View style={s.pill}><Text style={s.pillText}>Change</Text></View>
-        </View>
+        </View> 
       ) : (
         <View style={s.add}>
           <Icon name="camera-outline" size={26} color={colors.header} />

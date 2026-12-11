@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ALL_CATEGORIES } from '../constants/categories';
 import { colors } from '../constants/colors';
-
 type Props = { value: string; onChange: (c: string) => void };
-
 export default function CategoryPicker({ value, onChange }: Props) {
   const [open, setOpen] = useState(false);
   return (
@@ -27,7 +25,6 @@ export default function CategoryPicker({ value, onChange }: Props) {
     </>
   );
 }
-
 const s = StyleSheet.create({
   btn: {
     height: 46, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.inputBorder,

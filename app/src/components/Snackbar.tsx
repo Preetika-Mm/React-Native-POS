@@ -1,19 +1,15 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 type SnackOptions = { message: string; actionLabel?: string; onAction?: () => void; duration?: number };
 type SnackbarValue = { show: (options: SnackOptions) => void };
-
 const SnackbarContext = createContext<SnackbarValue | null>(null);
 const TAB_BAR_HEIGHT = 64;
-
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [snack, setSnack] = useState<SnackOptions | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const hide = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     Animated.timing(opacity, { toValue: 0, duration: 150, useNativeDriver: true }).start(({ finished }) => {
@@ -31,11 +27,8 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     },
     [hide, opacity]
   );
-
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
   const value = useMemo(() => ({ show }), [show]);
-
   return (
     <SnackbarContext.Provider value={value}>
       {children}
@@ -58,13 +51,11 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     </SnackbarContext.Provider>
   );
 }
-
 export function useSnackbar() {
   const ctx = useContext(SnackbarContext);
   if (!ctx) throw new Error('useSnackbar must be used inside SnackbarProvider');
   return ctx;
 }
-
 const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16 },
   bar: {

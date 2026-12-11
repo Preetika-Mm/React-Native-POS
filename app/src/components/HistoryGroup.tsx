@@ -2,9 +2,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/colors';
 import type { Sale } from '../db/types';
 import { money, parseSqlDate, timeLabel } from '../utils/format';
+import StatusBadge from './StatusBadge';
 
 type Props = { title: string; total: number; bills: Sale[]; onOpen: (id: number) => void };
 
+// One date card: header (date + number of bills in a grey circle), bill rows, then the total of that day
 export default function HistoryGroup({ title, total, bills, onOpen }: Props) {
   return (
     <View style={s.card}>
@@ -26,9 +28,15 @@ export default function HistoryGroup({ title, total, bills, onOpen }: Props) {
         >
           <View style={{ flex: 1 }}>
             <Text style={s.billName}>Bill #{b.id}</Text>
-            <Text style={s.billTime}>{timeLabel(parseSqlDate(b.created_at))}</Text>
+            <Text style={s.billTime} numberOfLines={1}>
+              {timeLabel(parseSqlDate(b.created_at))}
+              {b.customer_name ? ` · ${b.customer_name}` : ''}
+            </Text>
           </View>
-          <Text style={s.amount}>{money(b.total)}</Text>
+          <View style={s.right}>
+            <Text style={s.amount}>{money(b.total)}</Text>
+            <StatusBadge sale={b} />
+          </View>
         </Pressable>
       ))}
 
@@ -45,7 +53,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
     overflow: 'hidden', marginBottom: 16,
   },
-   header: {
+  header: {
     flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card,
     paddingVertical: 12, paddingHorizontal: 14,
   },
@@ -56,11 +64,12 @@ const s = StyleSheet.create({
   },
   badgeText: { fontSize: 13, fontWeight: '700', color: colors.chipText },
   row: {
-    flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14,
     borderTopWidth: 1, borderTopColor: colors.border,
   },
   billName: { fontSize: 16, fontWeight: '600', color: colors.text },
   billTime: { fontSize: 12, color: colors.muted },
+  right: { alignItems: 'flex-end', gap: 4 },
   amount: { fontSize: 16, fontWeight: '700', color: colors.text },
   footer: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

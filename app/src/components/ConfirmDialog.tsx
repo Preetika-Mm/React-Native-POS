@@ -1,26 +1,21 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/colors';
-
 type ConfirmOptions = {
   title: string;
   message: string;
-  confirmLabel?: string; // default "Delete"
-  destructive?: boolean; // red confirm button (default true)
+  confirmLabel?: string; 
+  destructive?: boolean; 
   onConfirm: () => void | Promise<void>;
 };
 type ConfirmValue = { confirm: (options: ConfirmOptions) => void };
-
 const ConfirmContext = createContext<ConfirmValue | null>(null);
-
-// Dialog with CANCEL and a red DELETE button
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const confirm = useCallback((o: ConfirmOptions) => setOptions(o), []);
   const close = () => setOptions(null);
   const value = useMemo(() => ({ confirm }), [confirm]);
   const destructive = options?.destructive ?? true;
-
   return (
     <ConfirmContext.Provider value={value}>
       {children}
@@ -53,13 +48,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     </ConfirmContext.Provider>
   );
 }
-
 export function useConfirm() {
   const ctx = useContext(ConfirmContext);
   if (!ctx) throw new Error('useConfirm must be used inside ConfirmProvider');
   return ctx;
 }
-
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   dialog: { backgroundColor: '#fff', borderRadius: 8, paddingTop: 24, paddingHorizontal: 24, paddingBottom: 12, elevation: 8 },

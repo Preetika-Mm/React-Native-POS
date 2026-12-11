@@ -17,7 +17,7 @@ export default function CategoryChips({ value, onChange }: Props) {
         );
       })}
     </View>
-  );
+  );  
 }
 
 const s = StyleSheet.create({

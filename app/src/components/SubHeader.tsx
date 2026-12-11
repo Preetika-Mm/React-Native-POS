@@ -3,16 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
 import IconButton from './IconButton';
-
 type Props = {
   title: string;
   onBack: () => void;
   kind?: 'back' | 'close';
-  centered?: boolean; // title in the middle (Add / Edit product)
-  right?: ReactNode; // icon buttons on the right
+  centered?: boolean; 
+  right?: ReactNode; 
 };
-
-// Top bar of Cart, Add/Edit product, Archived and Bill details
 export default function SubHeader({ title, onBack, kind = 'back', centered, right }: Props) {
   const insets = useSafeAreaInsets();
   return (
@@ -34,12 +31,14 @@ export default function SubHeader({ title, onBack, kind = 'back', centered, righ
           <View style={s.right}>{right}</View>
         </>
       ) : (
-        <Text style={s.title} numberOfLines={1}>{title}</Text>
+        <>
+          <Text style={s.title} numberOfLines={1}>{title}</Text>
+          {right ? <View style={s.right}>{right}</View> : null}
+        </>
       )}
     </View>
   );
 }
-
 const s = StyleSheet.create({
   bar: { backgroundColor: colors.header, paddingHorizontal: 12, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { flex: 1, fontSize: 20, fontWeight: '600', color: '#fff' },

@@ -2,9 +2,7 @@ import { ReactNode } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { colors } from '../constants/colors';
 import Icon from './Icon';
-
 type Props = { value: string; onChangeText: (t: string) => void; placeholder: string; children?: ReactNode };
-
 export default function SearchBar({ value, onChangeText, placeholder, children }: Props) {
   return (
     <View style={s.row}>
@@ -23,7 +21,6 @@ export default function SearchBar({ value, onChangeText, placeholder, children }
     </View>
   );
 }
-
 const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   box: {
