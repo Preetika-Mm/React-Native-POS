@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "My Shop POS",
@@ -10,8 +11,7 @@
       "package": "com.preetika.myshoppos"
     },
     "plugins": [
-      "expo-router",
-      "expo-sqlite"
+      "expo-router"
     ],
     "extra": {
       "eas": {

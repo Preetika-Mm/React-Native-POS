@@ -1,6 +1,4 @@
 import type { Suggestion } from '../db/types';
-
-// Built-in product list used for name suggestions
 export const CATALOG: Suggestion[] = [
   { name: 'Apple', price: 120, category: 'Fruits' },
   { name: 'Banana', price: 50, category: 'Fruits' },
@@ -39,3 +37,4 @@ export const CATALOG: Suggestion[] = [
   { name: 'Oil 1L', price: 140, category: 'Grocery' },
   { name: 'Wheat Flour 1kg', price: 50, category: 'Grocery' },
 ];
+

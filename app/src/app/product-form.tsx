@@ -1,10 +1,23 @@
+
 import { useCallback, useMemo, useState } from 'react';
 import {
-  Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
+import {
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
+
 import CategoryTiles from '../components/CategoryTiles';
 import FloatingField from '../components/FloatingField';
 import IconButton from '../components/IconButton';
@@ -13,119 +26,227 @@ import { useSnackbar } from '../components/Snackbar';
 import SubHeader from '../components/SubHeader';
 import { CATALOG } from '../constants/catalog';
 import { colors } from '../constants/colors';
+
 import {
-  archiveProduct, getProduct, getProducts, restoreProduct, saveProduct, setFavorite,
+  archiveProduct,
+  getProduct,
+  getProducts,
+  restoreProduct,
+  saveProduct,
+  setFavorite,
 } from '../db/products';
+
 import type { Product, Suggestion } from '../db/types';
 import { useDebounce } from '../hooks/use-debounce';
 import { dayLabel, money, parseSqlDate, timeLabel } from '../utils/format';
 import { persistImage } from '../utils/images';
 
-// Add product (id = "new") and Edit product (id = product id)
 export default function ProductFormScreen() {
-  const db = useSQLiteContext();
   const router = useRouter();
   const snackbar = useSnackbar();
+
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editId = id && id !== 'new' ? Number(id) : null;
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('');
-  const [starred, setStarred] = useState(false); // star: show in "Frequently purchased"
-  const [photo, setPhoto] = useState<string | null>(null); // saved photo or a newly picked one
-  const [picked, setPicked] = useState(false); // true when the photo was just picked and still has to be copied
+  const [starred, setStarred] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [picked, setPicked] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [saved, setSaved] = useState<Product[]>([]);
+
   const debouncedName = useDebounce(name, 300).trim().toLowerCase();
 
-  // Reset or load the fields every time this screen opens
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      (async () => {
-        const list = await getProducts(db);
-        if (!active) return;
-        setSaved(list);
-        setPicked(false);
-        if (editId) {
-          const p = await getProduct(db, editId);
-          if (p && active) {
-            setName(p.name); setPrice(String(p.price)); setCategory(p.category);
-            setPhoto(p.image_uri); setUpdatedAt(p.updated_at); setStarred(p.is_favorite === 1);
+
+      const loadProductData = async () => {
+        try {
+          const list = await getProducts(undefined);
+
+          if (!active) return;
+
+          setSaved(list);
+          setPicked(false);
+
+          if (editId) {
+            const p = await getProduct(undefined, editId);
+
+            if (p && active) {
+              setName(p.name);
+              setPrice(String(p.price));
+              setCategory(p.category);
+              setPhoto(p.image_uri);
+              setUpdatedAt(p.updated_at);
+              setStarred(p.is_favorite === 1);
+            }
+          } else {
+            setName('');
+            setPrice('');
+            setCategory('');
+            setPhoto(null);
+            setUpdatedAt(null);
+            setStarred(false);
           }
-        } else {
-          setName(''); setPrice(''); setCategory(''); setPhoto(null); setUpdatedAt(null); setStarred(false);
+        } catch (error) {
+          console.error('Product form loading failed:', error);
+          Alert.alert('Loading failed', 'Could not load product details.');
         }
-      })();
-      return () => { active = false; };
-    }, [db, editId])
+      };
+
+      loadProductData();
+
+      return () => {
+        active = false;
+      };
+    }, [editId])
   );
 
-  // Suggestions (add mode only): saved products first, then the built-in catalog
   const suggestions = useMemo<Suggestion[]>(() => {
-    if (editId || !debouncedName || debouncedName !== name.trim().toLowerCase()) return [];
+    if (
+      editId ||
+      !debouncedName ||
+      debouncedName !== name.trim().toLowerCase()
+    ) {
+      return [];
+    }
+
     const seen = new Set(saved.map((p) => p.name.toLowerCase()));
-    const all: Suggestion[] = [...saved, ...CATALOG.filter((c) => !seen.has(c.name.toLowerCase()))];
+
+    const all: Suggestion[] = [
+      ...saved,
+      ...CATALOG.filter((c) => !seen.has(c.name.toLowerCase())),
+    ];
+
     return all
-      .filter((p) => p.name.toLowerCase().includes(debouncedName) || p.category.toLowerCase().includes(debouncedName))
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(debouncedName) ||
+          p.category.toLowerCase().includes(debouncedName)
+      )
       .filter((p) => p.name.toLowerCase() !== debouncedName)
-      .sort((a, b) => Number(b.name.toLowerCase().startsWith(debouncedName)) - Number(a.name.toLowerCase().startsWith(debouncedName)))
+      .sort(
+        (a, b) =>
+          Number(b.name.toLowerCase().startsWith(debouncedName)) -
+          Number(a.name.toLowerCase().startsWith(debouncedName))
+      )
       .slice(0, 5);
   }, [editId, debouncedName, name, saved]);
 
-  const pickSuggestion = (p: Suggestion) => { setName(p.name); setPrice(String(p.price)); setCategory(p.category); };
+  const pickSuggestion = (p: Suggestion) => {
+    setName(p.name);
+    setPrice(String(p.price));
+    setCategory(p.category);
+  };
 
   const choosePhoto = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-    if (!res.canceled && res.assets[0]) {
-      setPhoto(res.assets[0].uri);
-      setPicked(true);
+    try {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+
+      if (!res.canceled && res.assets[0]) {
+        setPhoto(res.assets[0].uri);
+        setPicked(true);
+      }
+    } catch (error) {
+      console.error('Photo selection failed:', error);
+      Alert.alert('Photo selection failed', 'Please try again.');
     }
   };
 
-  // Editing: the star is saved immediately, so it stays after you leave the screen.
-  // Adding: the star is saved together with the product when you tap Save product.
   const toggleStar = async () => {
     const next = !starred;
     setStarred(next);
+
     if (editId) {
-      await setFavorite(db, editId, next);
-      snackbar.show({ message: next ? 'Added to Frequently purchased' : 'Removed from Frequently purchased' });
+      try {
+        await setFavorite(undefined, editId, next);
+
+        snackbar.show({
+          message: next
+            ? 'Added to Frequently purchased'
+            : 'Removed from Frequently purchased',
+        });
+      } catch (error) {
+        setStarred(!next);
+        console.error('Favorite update failed:', error);
+        Alert.alert('Update failed', 'Could not update favorite status.');
+      }
     }
   };
 
   const onSave = async () => {
     const n = name.trim();
     const value = Number(price);
-    if (!n) return Alert.alert('Product name needed', 'Enter the product name.');
-    if (!price || Number.isNaN(value) || value <= 0) return Alert.alert('Price needed', 'Enter a price greater than 0.');
-    const imageUri = photo && picked ? persistImage(photo) : photo;
-    await saveProduct(db, { id: editId, name: n, price: value, category: category || 'Other', imageUri, favorite: starred });
-    snackbar.show({ message: editId ? 'Changes saved' : `${n} added` });
-    router.back();
+
+    if (!n) {
+      return Alert.alert('Product name needed', 'Enter the product name.');
+    }
+
+    if (!price || Number.isNaN(value) || value <= 0) {
+      return Alert.alert('Price needed', 'Enter a price greater than 0.');
+    }
+
+    try {
+      const imageUri = photo && picked ? persistImage(photo) : photo;
+
+      await saveProduct(undefined, {
+        id: editId,
+        name: n,
+        price: value,
+        category: category || 'Other',
+        imageUri,
+        favorite: starred,
+      });
+
+      snackbar.show({
+        message: editId ? 'Changes saved' : `${n} added`,
+      });
+
+      router.back();
+    } catch (error) {
+      console.error('Product save failed:', error);
+      Alert.alert('Save failed', 'Could not save product. Please try again.');
+    }
   };
 
-  // Delete = the product moves to Archived (it stays in the database). UNDO brings it back.
   const onDelete = async () => {
     if (!editId) return;
-    await archiveProduct(db, editId);
-    snackbar.show({
-      message: `${name} deleted, moved to Archived`,
-      actionLabel: 'Undo',
-      onAction: async () => { await restoreProduct(db, editId); },
-    });
-    router.back();
+
+    try {
+      await archiveProduct(undefined, editId);
+
+      snackbar.show({
+        message: `${name} deleted, moved to Archived`,
+        actionLabel: 'Undo',
+        onAction: async () => {
+          try {
+            await restoreProduct(undefined, editId);
+          } catch (error) {
+            console.error('Product restore failed:', error);
+          }
+        },
+      });
+
+      router.back();
+    } catch (error) {
+      console.error('Product archive failed:', error);
+      Alert.alert('Delete failed', 'Could not archive product.');
+    }
   };
 
   const lastUpdated = (() => {
     if (!editId || !updatedAt) return null;
+
     const d = parseSqlDate(updatedAt);
+
     return `Last updated: ${dayLabel(d)}, ${timeLabel(d)}`;
   })();
 
@@ -139,37 +260,72 @@ export default function ProductFormScreen() {
           <>
             <IconButton
               icon={starred ? 'star' : 'star-outline'}
-              label={starred ? 'Remove from Frequently purchased' : 'Add to Frequently purchased'}
+              label={
+                starred
+                  ? 'Remove from Frequently purchased'
+                  : 'Add to Frequently purchased'
+              }
               color={starred ? colors.star : '#fff'}
               size={44}
               iconSize={30}
               onPress={toggleStar}
             />
-            {editId && <IconButton icon="trash-outline" label="Delete product" color="#f87171" onPress={onDelete} />}
+
+            {editId && (
+              <IconButton
+                icon="trash-outline"
+                label="Delete product"
+                color="#f87171"
+                onPress={onDelete}
+              />
+            )}
           </>
         }
       />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={s.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={s.card}>
-            <PhotoPicker uri={photo} name={name} edit={!!editId} onPress={choosePhoto} />
+            <PhotoPicker
+              uri={photo}
+              name={name}
+              edit={!!editId}
+              onPress={choosePhoto}
+            />
 
             <View>
               <FloatingField label="Product name">
-                <TextInput value={name} onChangeText={setName} placeholder="e.g. Tomato"
-                  placeholderTextColor={colors.placeholder} style={s.input} />
+                <TextInput
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="e.g. Tomato"
+                  placeholderTextColor={colors.placeholder}
+                  style={s.input}
+                />
               </FloatingField>
 
               {suggestions.length > 0 && (
                 <View style={s.suggestBox}>
                   {suggestions.map((p) => (
-                    <Pressable key={`${p.category}-${p.name}`} style={s.suggestRow} onPress={() => pickSuggestion(p)}>
+                    <Pressable
+                      key={`${p.category}-${p.name}`}
+                      style={s.suggestRow}
+                      onPress={() => pickSuggestion(p)}
+                    >
                       <View>
                         <Text style={s.suggestName}>{p.name}</Text>
                         <Text style={s.suggestSub}>{p.category}</Text>
                       </View>
-                      <Text style={s.suggestPrice}>{money(p.price)}</Text>
+
+                      <Text style={s.suggestPrice}>
+                        {money(p.price)}
+                      </Text>
                     </Pressable>
                   ))}
                 </View>
@@ -179,29 +335,55 @@ export default function ProductFormScreen() {
             <View style={{ gap: 6 }}>
               <FloatingField label="Price" labelLeft={64}>
                 <View style={s.priceRow}>
-                  <View style={s.currency}><Text style={s.currencyText}>₹</Text></View>
-                  <TextInput value={price} onChangeText={setPrice} placeholder="0" keyboardType="numeric"
-                    placeholderTextColor="#94a3b8" style={[s.input, s.priceInput]} />
+                  <View style={s.currency}>
+                    <Text style={s.currencyText}>₹</Text>
+                  </View>
+
+                  <TextInput
+                    value={price}
+                    onChangeText={setPrice}
+                    placeholder="0"
+                    keyboardType="numeric"
+                    placeholderTextColor="#94a3b8"
+                    style={[s.input, s.priceInput]}
+                  />
                 </View>
               </FloatingField>
-              {lastUpdated && <Text style={s.updated}>{lastUpdated}</Text>}
+
+              {lastUpdated && (
+                <Text style={s.updated}>{lastUpdated}</Text>
+              )}
             </View>
 
             <View style={{ gap: 10 }}>
               <Text style={s.label}>Category</Text>
-              <CategoryTiles value={category} onChange={setCategory} />
+              <CategoryTiles
+                value={category}
+                onChange={setCategory}
+              />
             </View>
           </View>
         </ScrollView>
 
         <View style={s.actions}>
           {editId && (
-            <Pressable accessibilityRole="button" style={s.cancel} onPress={() => router.back()}>
+            <Pressable
+              accessibilityRole="button"
+              style={s.cancel}
+              onPress={() => router.back()}
+            >
               <Text style={s.cancelText}>Cancel</Text>
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" style={s.save} onPress={onSave}>
-            <Text style={s.saveText}>{editId ? 'Save changes' : 'Save product'}</Text>
+
+          <Pressable
+            accessibilityRole="button"
+            style={s.save}
+            onPress={onSave}
+          >
+            <Text style={s.saveText}>
+              {editId ? 'Save changes' : 'Save product'}
+            </Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

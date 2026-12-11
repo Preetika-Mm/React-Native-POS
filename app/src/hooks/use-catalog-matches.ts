@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { CATALOG } from '../constants/catalog';
 import type { Product, Suggestion } from '../db/types';
 
-// Built-in products that match the search text and are not saved yet
 export function useCatalogMatches(products: Product[], query: string, category: string): Suggestion[] {
   return useMemo(() => {
     if (!query) return [];

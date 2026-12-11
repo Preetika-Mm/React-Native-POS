@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet } from 'react-native';
 import Icon, { IconName } from './Icon';
-
 type Props = {
   icon: IconName;
   label: string;
@@ -10,7 +9,6 @@ type Props = {
   size?: number;
   iconSize?: number;
 };
-
 export default function IconButton({ icon, label, onPress, color = '#fff', background, size = 40, iconSize = 20 }: Props) {
   return (
     <Pressable
@@ -24,5 +22,4 @@ export default function IconButton({ icon, label, onPress, color = '#fff', backg
     </Pressable>
   );
 }
-
 const s = StyleSheet.create({ btn: { alignItems: 'center', justifyContent: 'center' } });

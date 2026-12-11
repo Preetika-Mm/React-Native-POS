@@ -4,7 +4,6 @@ import type { Product } from '../db/types';
 import { money } from '../utils/format';
 import Icon from './Icon';
 import ProductImage from './ProductImage';
-
 type Props = {
   product: Product;
   qty: number;
@@ -15,7 +14,6 @@ type Props = {
   onRemove: () => void;
   onDelete: () => void;
 };
-
 export default function ProductCard({ product, qty, width, star, onOpen, onAdd, onRemove, onDelete }: Props) {
   return (
     <View style={[s.card, { width }]}>
@@ -33,7 +31,6 @@ export default function ProductCard({ product, qty, width, star, onOpen, onAdd, 
           <Text style={s.price}>{money(product.price)}</Text>
         </View>
       </Pressable>
-
       <View style={s.pill}>
         {qty > 0 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Remove one ${product.name}`} hitSlop={8}
@@ -55,7 +52,6 @@ export default function ProductCard({ product, qty, width, star, onOpen, onAdd, 
     </View>
   );
 }
-
 const s = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 8, gap: 6 },
   open: { gap: 6 },

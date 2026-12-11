@@ -1,9 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/colors';
 import { money } from '../utils/format';
-
 type Props = { title: string; count: number; total: number };
-
 export default function DateHeader({ title, count, total }: Props) {
   return (
     <View style={s.bar}>
@@ -15,7 +13,6 @@ export default function DateHeader({ title, count, total }: Props) {
     </View>
   );
 }
-
 const s = StyleSheet.create({
   bar: {
     backgroundColor: colors.border, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14,
